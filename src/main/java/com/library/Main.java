@@ -3,6 +3,9 @@ package com.library;
 
 import com.library.model.Book;
 import com.library.service.BookService;
+import com.library.model.User;
+import com.library.service.UserService;
+
 
 import javafx.application.Application;
 import javafx.scene.Scene;
@@ -15,6 +18,9 @@ import javafx.stage.Stage;
 public class Main extends Application {
 
     private BookService bookService = new BookService();
+
+    // Manages library readers and operators.
+    private UserService userService = new UserService();
 
     @Override
     public void start(Stage stage) {
@@ -33,6 +39,25 @@ public class Main extends Application {
 
         TextField categoryField = new TextField();
         categoryField.setPromptText("Category");
+
+        // Input fields for user information.
+        TextField userIdField = new TextField();
+        userIdField.setPromptText("User ID");
+
+        TextField userNameField = new TextField();
+        userNameField.setPromptText("Full Name");
+
+        TextField userEmailField = new TextField();
+        userEmailField.setPromptText("Email");
+
+
+        // Buttons for user management.
+        Button addReaderButton = new Button("Add Reader");
+        Button addOperatorButton = new Button("Add Operator");
+        Button searchUserButton = new Button("Search User");
+        Button showUsersButton = new Button("Show Users");
+        Button removeUserButton = new Button("Remove User");
+
 
         // Buttons for the main library operations.
         Button addButton = new Button("Add Book");
@@ -165,6 +190,121 @@ public class Main extends Application {
         HBox buttons2 = new HBox(10,
                 borrowButton, returnButton, showButton);
 
+
+        // User management buttons.
+        HBox userButtons1 = new HBox(10,
+                addReaderButton, addOperatorButton, searchUserButton);
+
+        HBox userButtons2 = new HBox(10,
+                showUsersButton, removeUserButton);
+
+        // Displays registered library users.
+        Label userTitle = new Label("User Management");
+
+        ListView<String> userList = new ListView<>();
+        userList.setPrefHeight(150);
+
+
+        // Adds a new reader.
+        addReaderButton.setOnAction(e -> {
+            try {
+                int id = Integer.parseInt(userIdField.getText());
+
+                boolean added = userService.addReader(
+                        id,
+                        userNameField.getText(),
+                        userEmailField.getText()
+                );
+
+                if (added) {
+                    showMessage("Reader added successfully!");
+                    updateUserList(userList);
+                } else {
+                    showMessage("Invalid information or duplicate ID!");
+                }
+
+            } catch (NumberFormatException ex) {
+                showMessage("Please enter a valid User ID!");
+            }
+        });
+
+
+
+
+        // Adds a new operator.
+        addOperatorButton.setOnAction(e -> {
+            try {
+                int id = Integer.parseInt(userIdField.getText());
+
+                boolean added = userService.addOperator(
+                        id,
+                        userNameField.getText(),
+                        userEmailField.getText()
+                );
+
+                if (added) {
+                    showMessage("Operator added successfully!");
+                    updateUserList(userList);
+                } else {
+                    showMessage("Invalid information or duplicate ID!");
+                }
+
+            } catch (NumberFormatException ex) {
+                showMessage("Please enter a valid User ID!");
+            }
+        });
+
+
+
+        // Searches for a user by ID.
+        searchUserButton.setOnAction(e -> {
+            try {
+                int id = Integer.parseInt(userIdField.getText());
+
+                User user = userService.findUser(id);
+
+                userList.getItems().clear();
+
+                if (user != null) {
+                    userList.getItems().add(user.toString());
+                } else {
+                    showMessage("User not found!");
+                }
+
+            } catch (NumberFormatException ex) {
+                showMessage("Please enter a valid User ID!");
+            }
+        });
+
+
+
+        // Displays all registered users.
+        showUsersButton.setOnAction(e -> {
+            updateUserList(userList);
+        });
+
+
+
+        // Removes a user by ID.
+        removeUserButton.setOnAction(e -> {
+            try {
+                int id = Integer.parseInt(userIdField.getText());
+
+                boolean removed = userService.removeUser(id);
+
+                if (removed) {
+                    showMessage("User removed successfully!");
+                    updateUserList(userList);
+                } else {
+                    showMessage("User not found!");
+                }
+
+            } catch (NumberFormatException ex) {
+                showMessage("Please enter a valid User ID!");
+            }
+        });
+
+
         VBox root = new VBox(10,
                 title,
                 idField,
@@ -173,12 +313,20 @@ public class Main extends Application {
                 categoryField,
                 buttons1,
                 buttons2,
-                bookList
+                bookList,
+
+                userTitle,
+                userIdField,
+                userNameField,
+                userEmailField,
+                userButtons1,
+                userButtons2,
+                userList
         );
 
         root.setStyle("-fx-padding: 20;");
 
-        Scene scene = new Scene(root, 900, 550);
+        Scene scene = new Scene(root, 900, 850);
 
         stage.setTitle("Library Management System");
         stage.setScene(scene);
@@ -211,6 +359,21 @@ public class Main extends Application {
             bookList.getItems().add(bookInfo(book));
         }
     }
+
+
+    // Refreshes the user list.
+    private void updateUserList(ListView<String> userList) {
+
+        userList.getItems().clear();
+
+        for (User user : userService.getUsers()) {
+            userList.getItems().add(user.toString());
+        }
+    }
+
+
+
+
 
     // Shows a message about the result of an operation.
     private void showMessage(String message) {
