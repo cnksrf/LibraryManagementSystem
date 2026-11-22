@@ -19,5 +19,19 @@ public class Reader extends User {
     public void setSubscribed(boolean subscribed) {
         this.subscribed = subscribed;
     }
-}
+        // Show reader subscription status.
+        @Override
+        public String toString() {
+            String status;
+
+            if (subscribed) {
+                status = "Active";
+            } else {
+                status = "Inactive";
+            }
+
+            return super.toString() + " - Subscription: " + status;
+        }
+    }
+
 

@@ -2,6 +2,7 @@
 package com.library.service;
 
 import com.library.model.Book;
+import com.library.model.BorrowRecord;
 import java.util.ArrayList;
 
 // Handles the main book management operations.
@@ -9,6 +10,10 @@ public class BookService {
 
     // Temporarily stores books in memory until the database is connected.
     private ArrayList<Book> books = new ArrayList<>();
+
+
+    // Stores book borrowing records.
+    private ArrayList<BorrowRecord> borrowRecords = new ArrayList<>();
 
     // Adds a book if another book with the same ID does not exist.
     public boolean addBook(Book book) {
@@ -77,4 +82,53 @@ public class BookService {
 
         return false;
     }
+
+    // Borrows a book for a specific user.
+    public boolean borrowBookForUser(int bookId, int userId) {
+
+        Book book = searchBook(bookId);
+
+        if (book != null && !book.isBorrowed()) {
+
+            book.setBorrowed(true);
+
+            BorrowRecord record = new BorrowRecord(bookId, userId);
+            borrowRecords.add(record);
+
+            return true;
+        }
+
+        return false;
+    }
+
+
+    // Returns a borrowed book and updates its record.
+    public boolean returnBookForUser(int bookId) {
+
+        Book book = searchBook(bookId);
+
+        if (book != null && book.isBorrowed()) {
+
+            for (BorrowRecord record : borrowRecords) {
+
+                if (record.getBookId() == bookId && !record.isReturned()) {
+
+                    record.setReturned(true);
+                    book.setBorrowed(false);
+
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+
+    // Returns all borrowing records.
+    public ArrayList<BorrowRecord> getBorrowRecords() {
+        return new ArrayList<>(borrowRecords);
+    }
+
+
 }

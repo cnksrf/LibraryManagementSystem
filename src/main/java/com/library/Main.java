@@ -5,7 +5,9 @@ import com.library.model.Book;
 import com.library.service.BookService;
 import com.library.model.User;
 import com.library.service.UserService;
-
+import com.library.model.Reader;
+import com.library.model.BorrowRecord;
+import javafx.scene.control.ScrollPane;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
@@ -57,6 +59,12 @@ public class Main extends Application {
         Button searchUserButton = new Button("Search User");
         Button showUsersButton = new Button("Show Users");
         Button removeUserButton = new Button("Remove User");
+
+
+        // Subscription management buttons.
+        Button subscribeButton = new Button("Subscribe");
+        Button unsubscribeButton = new Button("Unsubscribe");
+        Button checkSubscriptionButton = new Button("Check Subscription");
 
 
         // Buttons for the main library operations.
@@ -198,6 +206,13 @@ public class Main extends Application {
         HBox userButtons2 = new HBox(10,
                 showUsersButton, removeUserButton);
 
+
+        // Subscription buttons layout.
+        HBox subscriptionButtons = new HBox(10,
+                subscribeButton,
+                unsubscribeButton,
+                checkSubscriptionButton);
+
         // Displays registered library users.
         Label userTitle = new Label("User Management");
 
@@ -305,6 +320,155 @@ public class Main extends Application {
         });
 
 
+
+        // Subscribe a reader.
+        subscribeButton.setOnAction(e -> {
+            try {
+                int id = Integer.parseInt(userIdField.getText());
+
+                boolean updated = userService.updateSubscription(id, true);
+
+                if (updated) {
+                    showMessage("Reader subscribed successfully!");
+                    updateUserList(userList);
+                } else {
+                    showMessage("Reader not found!");
+                }
+
+            } catch (NumberFormatException ex) {
+                showMessage("Please enter a valid User ID!");
+            }
+        });
+
+
+        // Unsubscribe a reader.
+        unsubscribeButton.setOnAction(e -> {
+            try {
+                int id = Integer.parseInt(userIdField.getText());
+
+                boolean updated = userService.updateSubscription(id, false);
+
+                if (updated) {
+                    showMessage("Reader unsubscribed successfully!");
+                    updateUserList(userList);
+                } else {
+                    showMessage("Reader not found!");
+                }
+
+            } catch (NumberFormatException ex) {
+                showMessage("Please enter a valid User ID!");
+            }
+        });
+
+
+        // Check reader subscription.
+        checkSubscriptionButton.setOnAction(e -> {
+            try {
+                int id = Integer.parseInt(userIdField.getText());
+
+                User user = userService.findUser(id);
+
+                if (user instanceof Reader) {
+                    Reader reader = (Reader) user;
+
+                    if (reader.isSubscribed()) {
+                        showMessage("Subscription is ACTIVE!");
+                    } else {
+                        showMessage("Subscription is INACTIVE!");
+                    }
+
+                } else {
+                    showMessage("Reader not found!");
+                }
+
+            } catch (NumberFormatException ex) {
+                showMessage("Please enter a valid User ID!");
+            }
+        });
+
+
+        // Borrow records interface.
+        Label borrowTitle = new Label("Borrow Records");
+
+        TextField borrowBookIdField = new TextField();
+        borrowBookIdField.setPromptText("Book ID");
+
+        TextField borrowUserIdField = new TextField();
+        borrowUserIdField.setPromptText("User ID");
+
+        Button borrowForUserButton = new Button("Borrow for User");
+        Button returnForUserButton = new Button("Return Book");
+        Button showRecordsButton = new Button("Show Borrow Records");
+
+        HBox borrowButtons = new HBox(10,
+                borrowForUserButton,
+                returnForUserButton,
+                showRecordsButton);
+
+        ListView<String> borrowRecordsList = new ListView<>();
+        borrowRecordsList.setPrefHeight(150);
+
+
+
+
+// Borrow a book for a user.
+        borrowForUserButton.setOnAction(e -> {
+            try {
+                int bookId = Integer.parseInt(borrowBookIdField.getText());
+                int userId = Integer.parseInt(borrowUserIdField.getText());
+
+                User user = userService.findUser(userId);
+
+                if (!(user instanceof Reader)) {
+                    showMessage("Reader not found!");
+                    return;
+                }
+
+                boolean borrowed = bookService.borrowBookForUser(bookId, userId);
+
+                if (borrowed) {
+                    showMessage("Book borrowed successfully!");
+                    updateBorrowRecordsList(borrowRecordsList);
+                    updateList(bookList);
+                } else {
+                    showMessage("Book not found or already borrowed!");
+                }
+
+            } catch (NumberFormatException ex) {
+                showMessage("Please enter valid Book ID and User ID!");
+            }
+        });
+
+
+
+        // Return a borrowed book.
+        returnForUserButton.setOnAction(e -> {
+            try {
+                int bookId = Integer.parseInt(borrowBookIdField.getText());
+
+                boolean returned = bookService.returnBookForUser(bookId);
+
+                if (returned) {
+                    showMessage("Book returned successfully!");
+                    updateBorrowRecordsList(borrowRecordsList);
+                    updateList(bookList);
+                } else {
+                    showMessage("Borrowed book record not found!");
+                }
+
+            } catch (NumberFormatException ex) {
+                showMessage("Please enter a valid Book ID!");
+            }
+        });
+
+
+        // Show all borrowing records.
+        showRecordsButton.setOnAction(e -> {
+            updateBorrowRecordsList(borrowRecordsList);
+        });
+
+
+
         VBox root = new VBox(10,
                 title,
                 idField,
@@ -321,12 +485,22 @@ public class Main extends Application {
                 userEmailField,
                 userButtons1,
                 userButtons2,
-                userList
+                subscriptionButtons,
+                userList,
+                borrowTitle,
+                borrowBookIdField,
+                borrowUserIdField,
+                borrowButtons,
+                borrowRecordsList
         );
 
         root.setStyle("-fx-padding: 20;");
 
-        Scene scene = new Scene(root, 900, 850);
+        // Makes the window scrollable.
+        ScrollPane scrollPane = new ScrollPane(root);
+        scrollPane.setFitToWidth(true);
+
+        Scene scene = new Scene(scrollPane, 900, 850);
 
         stage.setTitle("Library Management System");
         stage.setScene(scene);
@@ -372,7 +546,15 @@ public class Main extends Application {
     }
 
 
+    // Updates the borrowing records list.
+    private void updateBorrowRecordsList(ListView<String> borrowRecordsList) {
 
+        borrowRecordsList.getItems().clear();
+
+        for (BorrowRecord record : bookService.getBorrowRecords()) {
+            borrowRecordsList.getItems().add(record.toString());
+        }
+    }
 
 
     // Shows a message about the result of an operation.
