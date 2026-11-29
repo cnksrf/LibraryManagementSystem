@@ -130,5 +130,41 @@ public class BookService {
         return new ArrayList<>(borrowRecords);
     }
 
+    // Returns the total number of books.
+    public int getTotalBooks() {
+        return books.size();
+    }
+
+    // Counts borrowed books.
+    public int getBorrowedBooksCount() {
+        int count = 0;
+
+        for (Book book : books) {
+            if (book.isBorrowed()) {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    // Counts available books.
+    public int getAvailableBooksCount() {
+        return getTotalBooks() - getBorrowedBooksCount();
+    }
+
+    // Returns all overdue borrowing records.
+    public ArrayList<BorrowRecord> getOverdueRecords() {
+
+        ArrayList<BorrowRecord> overdueRecords = new ArrayList<>();
+
+        for (BorrowRecord record : borrowRecords) {
+            if (record.isOverdue()) {
+                overdueRecords.add(record);
+            }
+        }
+
+        return overdueRecords;
+    }
 
 }

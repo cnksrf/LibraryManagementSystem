@@ -8,6 +8,7 @@ import com.library.service.UserService;
 import com.library.model.Reader;
 import com.library.model.BorrowRecord;
 import javafx.scene.control.ScrollPane;
+import com.library.controller.LoginView;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
@@ -24,8 +25,84 @@ public class Main extends Application {
     // Manages library readers and operators.
     private UserService userService = new UserService();
 
+
+    // Stores the currently logged-in user.
+    private User currentUser;
+
+
     @Override
     public void start(Stage stage) {
+
+        userService.addAdministrator(900, "Admin", "admin@example.com");
+        userService.addOperator(901, "Operator", "operator@example.com");
+        userService.addReader(902, "Reader", "reader@example.com");
+
+        showLoginScreen(stage);
+    }
+
+    private void showLoginScreen(Stage stage) {
+
+        LoginView loginView = new LoginView();
+
+        Scene loginScene = new Scene(
+                loginView.createView(), 500, 400);
+
+        stage.setTitle("Library Management System");
+
+        loginScene.getStylesheets().add(
+                getClass().getResource("/style.css").toExternalForm()
+        );
+
+
+        stage.setScene(loginScene);
+        stage.show();
+
+        // Temporary login for testing.
+        loginView.getLoginButton().setOnAction(e -> {
+
+            String email = loginView.getEmailField().getText();
+            String password = loginView.getPasswordField().getText();
+
+            User user = userService.findUserByEmail(email);
+
+            if (user != null && password.equals("1234")) {
+
+                currentUser = user;
+
+                showMessage("Welcome " + user.getName()
+                        + " - " + user.getRole());
+
+                showMainScreen(stage);
+
+            } else {
+                showMessage("Invalid email or password!");
+            }
+        });
+    }
+
+
+
+    public void showMainScreen(Stage stage) {
+
+
+
+        // Displays the current user.
+        Label currentUserLabel = new Label(
+                "Logged in as: " + currentUser.getName()
+                        + " - " + currentUser.getRole());
+
+        Button logoutButton = new Button("Logout");
+
+// Returns to the login screen.
+        logoutButton.setOnAction(e -> {
+            currentUser = null;
+            showLoginScreen(stage);
+        });
+
+        HBox accountBar = new HBox(20,
+                currentUserLabel, logoutButton);
+
+
 
         // Create the input fields for book information.
         Label title = new Label("Library Management System");
@@ -150,40 +227,15 @@ public class Main extends Application {
             }
         });
 
-        // Borrow a book if it is currently available.
+        // Directs the user to the borrowing records section.
         borrowButton.setOnAction(e -> {
-
-            try {
-                int id = Integer.parseInt(idField.getText().trim());
-
-                if (bookService.borrowBook(id)) {
-                    updateList(bookList);
-                    showMessage("Book borrowed!");
-                } else {
-                    showMessage("Book unavailable or not found!");
-                }
-
-            } catch (NumberFormatException ex) {
-                showMessage("Enter a valid Book ID!");
-            }
+            showMessage("Please use Borrow for User in Borrow Records.");
         });
 
-        // Return a borrowed book to the library.
+
+        // Directs the user to the return records section.
         returnButton.setOnAction(e -> {
-
-            try {
-                int id = Integer.parseInt(idField.getText().trim());
-
-                if (bookService.returnBook(id)) {
-                    updateList(bookList);
-                    showMessage("Book returned!");
-                } else {
-                    showMessage("Book not found or not borrowed!");
-                }
-
-            } catch (NumberFormatException ex) {
-                showMessage("Enter a valid Book ID!");
-            }
+            showMessage("Please use Return Book in Borrow Records.");
         });
 
         // Display all books in the library.
@@ -413,7 +465,13 @@ public class Main extends Application {
 
 // Borrow a book for a user.
         borrowForUserButton.setOnAction(e -> {
+
+            if (currentUser instanceof Reader) {
+                showMessage("Access denied!");
+                return;
+            }
             try {
+
                 int bookId = Integer.parseInt(borrowBookIdField.getText());
                 int userId = Integer.parseInt(borrowUserIdField.getText());
 
@@ -423,6 +481,15 @@ public class Main extends Application {
                     showMessage("Reader not found!");
                     return;
                 }
+
+                // Check the reader's subscription.
+                Reader reader = (Reader) user;
+
+                if (!reader.isSubscribed()) {
+                    showMessage("Reader subscription is inactive!");
+                    return;
+                }
+
 
                 boolean borrowed = bookService.borrowBookForUser(bookId, userId);
 
@@ -468,8 +535,79 @@ public class Main extends Application {
         });
 
 
+        // Checks the permissions of the current user.
+        boolean isAdmin = currentUser.getRole().equals("Administrator");
+        boolean isOperator = currentUser.getRole().equals("Operator");
+        boolean isReader = currentUser.getRole().equals("Reader");
+
+// Book management permissions.
+        addButton.setDisable(isReader);
+        removeButton.setDisable(isReader);
+
+// User management permissions.
+        addReaderButton.setDisable(isReader);
+        addOperatorButton.setDisable(!isAdmin);
+        removeUserButton.setDisable(!isAdmin);
+        searchUserButton.setDisable(isReader);
+        showUsersButton.setDisable(isReader);
+
+// Subscription permissions.
+        subscribeButton.setDisable(isReader);
+        unsubscribeButton.setDisable(isReader);
+        checkSubscriptionButton.setDisable(isReader);
+
+// Temporarily restrict borrowing to staff.
+        borrowForUserButton.setDisable(isReader);
+
+
+        Label reportsTitle = new Label("Library Reports");
+
+        Button showReportsButton = new Button("Show Reports");
+
+        TextArea reportsArea = new TextArea();
+        reportsArea.setEditable(false);
+        reportsArea.setPrefHeight(150);
+
+        showReportsButton.setOnAction(e -> {
+            reportsArea.setText(
+                    "Total Books: " + bookService.getTotalBooks()
+                            + "\nBorrowed Books: " + bookService.getBorrowedBooksCount()
+                            + "\nAvailable Books: " + bookService.getAvailableBooksCount()
+                            + "\nTotal Users: " + userService.getTotalUsers()
+                            + "\nActive Subscriptions: "
+                            + userService.getActiveSubscriptionsCount()
+            );
+        });
+
+
+        Label notificationsTitle = new Label("Notifications");
+
+        Button checkOverdueButton = new Button("Check Overdue Books");
+
+        ListView<String> notificationsList = new ListView<>();
+        notificationsList.setPrefHeight(150);
+
+        checkOverdueButton.setOnAction(e -> {
+
+            notificationsList.getItems().clear();
+
+            for (BorrowRecord record : bookService.getOverdueRecords()) {
+                notificationsList.getItems().add(record.toString());
+            }
+
+            if (notificationsList.getItems().isEmpty()) {
+                notificationsList.getItems().add("No overdue books!");
+            }
+        });
+
+        boolean canViewNotifications =
+                !(currentUser instanceof Reader);
+
+        checkOverdueButton.setDisable(!canViewNotifications);
+
 
         VBox root = new VBox(10,
+                accountBar,
                 title,
                 idField,
                 nameField,
@@ -491,7 +629,13 @@ public class Main extends Application {
                 borrowBookIdField,
                 borrowUserIdField,
                 borrowButtons,
-                borrowRecordsList
+                borrowRecordsList,
+                reportsTitle,
+                showReportsButton,
+                reportsArea,
+                notificationsTitle,
+                checkOverdueButton,
+                notificationsList
         );
 
         root.setStyle("-fx-padding: 20;");
@@ -503,6 +647,12 @@ public class Main extends Application {
         Scene scene = new Scene(scrollPane, 900, 850);
 
         stage.setTitle("Library Management System");
+
+        scene.getStylesheets().add(
+                getClass().getResource("/style.css").toExternalForm()
+        );
+
+
         stage.setScene(scene);
         stage.show();
     }

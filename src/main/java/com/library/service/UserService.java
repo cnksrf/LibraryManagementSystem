@@ -5,6 +5,7 @@ import com.library.model.User;
 import com.library.model.Reader;
 import com.library.model.Operator;
 import java.util.ArrayList;
+import com.library.model.Administrator;
 
 // Manages users and prevents duplicate user IDs.
 public class UserService {
@@ -30,6 +31,19 @@ public class UserService {
         users.add(new Operator(id, name, email));
         return true;
     }
+
+    // Adds a new administrator.
+    public boolean addAdministrator(int id, String name, String email) {
+
+        if (findUser(id) != null || !validData(name, email)) {
+            return false;
+        }
+
+        users.add(new Administrator(id, name, email));
+
+        return true;
+    }
+
 
     // Finds a user by their unique ID.
     public User findUser(int id) {
@@ -76,4 +90,39 @@ public class UserService {
         return name != null && !name.isBlank()
                 && email != null && !email.isBlank();
     }
+
+    // Finds a user by email.
+    public User findUserByEmail(String email) {
+
+        for (User user : users) {
+            if (user.getEmail().equalsIgnoreCase(email)) {
+                return user;
+            }
+        }
+
+        return null;
+    }
+
+    // Returns the total number of users.
+    public int getTotalUsers() {
+        return users.size();
+    }
+
+    // Counts active subscriptions.
+    public int getActiveSubscriptionsCount() {
+        int count = 0;
+
+        for (User user : users) {
+            if (user instanceof Reader) {
+                Reader reader = (Reader) user;
+
+                if (reader.isSubscribed()) {
+                    count++;
+                }
+            }
+        }
+
+        return count;
+    }
+
 }
