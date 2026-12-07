@@ -6,9 +6,13 @@ import com.library.model.Reader;
 import com.library.model.Operator;
 import java.util.ArrayList;
 import com.library.model.Administrator;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 // Manages users and prevents duplicate user IDs.
 public class UserService {
+    private static final Logger logger =
+            LogManager.getLogger(UserService.class);
 
     private ArrayList<User> users = new ArrayList<>();
 
@@ -19,6 +23,7 @@ public class UserService {
         }
 
         users.add(new Reader(id, name, email));
+        logger.info("Reader added: {}", id);
         return true;
     }
 
@@ -29,6 +34,7 @@ public class UserService {
         }
 
         users.add(new Operator(id, name, email));
+        logger.info("Operator added: {}", id);
         return true;
     }
 
@@ -40,6 +46,7 @@ public class UserService {
         }
 
         users.add(new Administrator(id, name, email));
+        logger.info("Administrator added: {}", id);
 
         return true;
     }
@@ -69,6 +76,7 @@ public class UserService {
         }
 
         users.remove(user);
+        logger.info("User removed: {}", id);
         return true;
     }
 
@@ -79,6 +87,7 @@ public class UserService {
         if (user instanceof Reader) {
             Reader reader = (Reader) user;
             reader.setSubscribed(subscribed);
+            logger.info("Subscription updated for user {}: {}", id, subscribed);
             return true;
         }
 

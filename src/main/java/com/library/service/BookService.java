@@ -4,9 +4,14 @@ package com.library.service;
 import com.library.model.Book;
 import com.library.model.BorrowRecord;
 import java.util.ArrayList;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 // Handles the main book management operations.
 public class BookService {
+
+    private static final Logger logger =
+            LogManager.getLogger(BookService.class);
 
     // Temporarily stores books in memory until the database is connected.
     private ArrayList<Book> books = new ArrayList<>();
@@ -20,11 +25,14 @@ public class BookService {
 
         for (Book b : books) {
             if (b.getId() == book.getId()) {
+
+                logger.warn("Duplicate book ID: {}", book.getId());
                 return false;
             }
         }
 
         books.add(book);
+        logger.info("Book added: {}", book.getId());
         return true;
     }
 
@@ -51,9 +59,16 @@ public class BookService {
         Book book = searchBook(id);
 
         if (book != null && !book.isBorrowed()) {
-            return books.remove(book);
+            boolean removed = books.remove(book);
+
+            if (removed) {
+                logger.info("Book removed: {}", id);
+            }
+
+            return removed;
         }
 
+        logger.warn("Book removal failed: {}", id);
         return false;
     }
 
@@ -94,6 +109,7 @@ public class BookService {
 
             BorrowRecord record = new BorrowRecord(bookId, userId);
             borrowRecords.add(record);
+            logger.info("Book {} borrowed by user {}", bookId, userId);
 
             return true;
         }
@@ -115,12 +131,13 @@ public class BookService {
 
                     record.setReturned(true);
                     book.setBorrowed(false);
+                    logger.info("Book returned: {}", bookId);
 
                     return true;
                 }
             }
         }
-
+        logger.warn("Book return failed: {}", bookId);
         return false;
     }
 

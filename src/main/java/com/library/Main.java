@@ -1,4 +1,3 @@
-
 package com.library;
 
 import com.library.model.Book;
@@ -9,6 +8,25 @@ import com.library.model.Reader;
 import com.library.model.BorrowRecord;
 import javafx.scene.control.ScrollPane;
 import com.library.controller.LoginView;
+import com.library.command.AddBookCommand;
+import com.library.command.RemoveBookCommand;
+import com.library.command.SearchBookCommand;
+import com.library.command.BorrowBookCommand;
+import com.library.command.ReturnBookCommand;
+import com.library.command.AddReaderCommand;
+import com.library.command.AddOperatorCommand;
+import com.library.command.SearchUserCommand;
+import com.library.command.RemoveUserCommand;
+import com.library.command.SubscribeCommand;
+import com.library.command.UnsubscribeCommand;
+import com.library.command.CheckSubscriptionCommand;
+import com.library.command.ShowBooksCommand;
+import com.library.command.ShowUsersCommand;
+import com.library.command.ShowBorrowRecordsCommand;
+import com.library.command.ShowReportsCommand;
+import com.library.command.CheckOverdueCommand;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
@@ -19,6 +37,9 @@ import javafx.stage.Stage;
 
 // Creates the JavaFX interface and connects user actions to BookService.
 public class Main extends Application {
+
+    private static final Logger logger =
+            LogManager.getLogger(Main.class);
 
     private BookService bookService = new BookService();
 
@@ -32,6 +53,8 @@ public class Main extends Application {
 
     @Override
     public void start(Stage stage) {
+
+        logger.info("Library Management System started.");
 
         userService.addAdministrator(900, "Admin", "admin@example.com");
         userService.addOperator(901, "Operator", "operator@example.com");
@@ -171,7 +194,10 @@ public class Main extends Application {
 
                 Book book = new Book(id, name, author, category);
 
-                if (bookService.addBook(book)) {
+                AddBookCommand command = new AddBookCommand(bookService, book);
+                command.execute();
+
+                if (command.isSuccessful()) {
                     updateList(bookList);
                     showMessage("Book added successfully!");
 
@@ -195,7 +221,10 @@ public class Main extends Application {
             try {
                 int id = Integer.parseInt(idField.getText().trim());
 
-                if (bookService.removeBook(id)) {
+                RemoveBookCommand command = new RemoveBookCommand(bookService, id);
+                command.execute();
+
+                if (command.isSuccessful()) {
                     updateList(bookList);
                     showMessage("Book removed!");
                 } else {
@@ -212,7 +241,10 @@ public class Main extends Application {
 
             try {
                 int id = Integer.parseInt(idField.getText().trim());
-                Book book = bookService.searchBook(id);
+                SearchBookCommand command = new SearchBookCommand(bookService, id);
+                command.execute();
+
+                Book book = command.getResult();
 
                 bookList.getItems().clear();
 
@@ -240,7 +272,17 @@ public class Main extends Application {
 
         // Display all books in the library.
         showButton.setOnAction(e -> {
-            updateList(bookList);
+
+            ShowBooksCommand command =
+                    new ShowBooksCommand(bookService);
+
+            command.execute();
+
+            bookList.getItems().clear();
+
+            for (Book book : command.getBooks()) {
+                bookList.getItems().add(book.toString());
+            }
         });
 
         // Arrange the buttons and input fields in the window.
@@ -277,11 +319,16 @@ public class Main extends Application {
             try {
                 int id = Integer.parseInt(userIdField.getText());
 
-                boolean added = userService.addReader(
+                AddReaderCommand command = new AddReaderCommand(
+                        userService,
                         id,
                         userNameField.getText(),
                         userEmailField.getText()
                 );
+
+                command.execute();
+
+                boolean added = command.isSuccessful();
 
                 if (added) {
                     showMessage("Reader added successfully!");
@@ -303,11 +350,16 @@ public class Main extends Application {
             try {
                 int id = Integer.parseInt(userIdField.getText());
 
-                boolean added = userService.addOperator(
+                AddOperatorCommand command = new AddOperatorCommand(
+                        userService,
                         id,
                         userNameField.getText(),
                         userEmailField.getText()
                 );
+
+                command.execute();
+
+                boolean added = command.isSuccessful();
 
                 if (added) {
                     showMessage("Operator added successfully!");
@@ -328,8 +380,12 @@ public class Main extends Application {
             try {
                 int id = Integer.parseInt(userIdField.getText());
 
-                User user = userService.findUser(id);
+                SearchUserCommand command =
+                        new SearchUserCommand(userService, id);
 
+                command.execute();
+
+                User user = command.getUser();
                 userList.getItems().clear();
 
                 if (user != null) {
@@ -347,7 +403,17 @@ public class Main extends Application {
 
         // Displays all registered users.
         showUsersButton.setOnAction(e -> {
-            updateUserList(userList);
+
+            ShowUsersCommand command =
+                    new ShowUsersCommand(userService);
+
+            command.execute();
+
+            userList.getItems().clear();
+
+            for (User user : command.getUsers()) {
+                userList.getItems().add(user.toString());
+            }
         });
 
 
@@ -357,7 +423,12 @@ public class Main extends Application {
             try {
                 int id = Integer.parseInt(userIdField.getText());
 
-                boolean removed = userService.removeUser(id);
+                RemoveUserCommand command =
+                        new RemoveUserCommand(userService, id);
+
+                command.execute();
+
+                boolean removed = command.isSuccessful();
 
                 if (removed) {
                     showMessage("User removed successfully!");
@@ -378,7 +449,12 @@ public class Main extends Application {
             try {
                 int id = Integer.parseInt(userIdField.getText());
 
-                boolean updated = userService.updateSubscription(id, true);
+                SubscribeCommand command =
+                        new SubscribeCommand(userService, id);
+
+                command.execute();
+
+                boolean updated = command.isSuccessful();
 
                 if (updated) {
                     showMessage("Reader subscribed successfully!");
@@ -398,7 +474,12 @@ public class Main extends Application {
             try {
                 int id = Integer.parseInt(userIdField.getText());
 
-                boolean updated = userService.updateSubscription(id, false);
+                UnsubscribeCommand command =
+                        new UnsubscribeCommand(userService, id);
+
+                command.execute();
+
+                boolean updated = command.isSuccessful();
 
                 if (updated) {
                     showMessage("Reader unsubscribed successfully!");
@@ -418,8 +499,12 @@ public class Main extends Application {
             try {
                 int id = Integer.parseInt(userIdField.getText());
 
-                User user = userService.findUser(id);
+                CheckSubscriptionCommand command =
+                        new CheckSubscriptionCommand(userService, id);
 
+                command.execute();
+
+                User user = command.getUser();
                 if (user instanceof Reader) {
                     Reader reader = (Reader) user;
 
@@ -491,7 +576,9 @@ public class Main extends Application {
                 }
 
 
-                boolean borrowed = bookService.borrowBookForUser(bookId, userId);
+                BorrowBookCommand command = new BorrowBookCommand(bookService, bookId, userId);
+                command.execute();
+                boolean borrowed = command.isSuccessful();
 
                 if (borrowed) {
                     showMessage("Book borrowed successfully!");
@@ -513,7 +600,9 @@ public class Main extends Application {
             try {
                 int bookId = Integer.parseInt(borrowBookIdField.getText());
 
-                boolean returned = bookService.returnBookForUser(bookId);
+                ReturnBookCommand command = new ReturnBookCommand(bookService, bookId);
+                command.execute();
+                boolean returned = command.isSuccessful();
 
                 if (returned) {
                     showMessage("Book returned successfully!");
@@ -569,14 +658,13 @@ public class Main extends Application {
         reportsArea.setPrefHeight(150);
 
         showReportsButton.setOnAction(e -> {
-            reportsArea.setText(
-                    "Total Books: " + bookService.getTotalBooks()
-                            + "\nBorrowed Books: " + bookService.getBorrowedBooksCount()
-                            + "\nAvailable Books: " + bookService.getAvailableBooksCount()
-                            + "\nTotal Users: " + userService.getTotalUsers()
-                            + "\nActive Subscriptions: "
-                            + userService.getActiveSubscriptionsCount()
-            );
+
+            ShowReportsCommand command =
+                    new ShowReportsCommand(bookService, userService);
+
+            command.execute();
+
+            reportsArea.setText(command.getReport());
         });
 
 
@@ -589,9 +677,14 @@ public class Main extends Application {
 
         checkOverdueButton.setOnAction(e -> {
 
+            CheckOverdueCommand command =
+                    new CheckOverdueCommand(bookService);
+
+            command.execute();
+
             notificationsList.getItems().clear();
 
-            for (BorrowRecord record : bookService.getOverdueRecords()) {
+            for (BorrowRecord record : command.getRecords()) {
                 notificationsList.getItems().add(record.toString());
             }
 
@@ -699,9 +792,14 @@ public class Main extends Application {
     // Updates the borrowing records list.
     private void updateBorrowRecordsList(ListView<String> borrowRecordsList) {
 
+        ShowBorrowRecordsCommand command =
+                new ShowBorrowRecordsCommand(bookService);
+
+        command.execute();
+
         borrowRecordsList.getItems().clear();
 
-        for (BorrowRecord record : bookService.getBorrowRecords()) {
+        for (BorrowRecord record : command.getRecords()) {
             borrowRecordsList.getItems().add(record.toString());
         }
     }
