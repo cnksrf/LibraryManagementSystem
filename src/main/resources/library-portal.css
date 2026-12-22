@@ -1,0 +1,54 @@
+.root {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 15px;
+    -fx-background-color: #f7f6f1;
+    -fx-text-fill: #193932;
+}
+.label { -fx-text-fill: #193932; }
+.brand, .top-bar { -fx-background-color: #153f39; }
+.brand { -fx-padding: 42; }
+.wordmark, .small-wordmark, .heading, .book-title {
+    -fx-font-family: "Georgia";
+    -fx-font-weight: bold;
+}
+.wordmark { -fx-font-size: 48px; -fx-text-fill: #fffaf0; }
+.small-wordmark { -fx-font-size: 25px; -fx-text-fill: #fffaf0; }
+.shelf { -fx-padding: 18 2 0 2; -fx-border-color: #c4d6c6; -fx-border-width: 0 0 3 0; }
+.spine-0, .spine-1, .spine-2 {
+    -fx-background-radius: 3 3 0 0;
+    -fx-background-insets: 0, 10 2 0 2, 13 2 8 2;
+}
+.spine-0 { -fx-background-color: #9dcbb5, #153f39, #9dcbb5; }
+.spine-1 { -fx-background-color: #f1bd76, #153f39, #f1bd76; }
+.spine-2 { -fx-background-color: #f0dfc7, #153f39, #f0dfc7; }
+.caption, .identity { -fx-text-fill: #d3ebe2; }
+.account-form { -fx-padding: 30 55; }
+.eyebrow, .field-label, .button, .stock { -fx-font-weight: bold; -fx-font-size: 14px; }
+.eyebrow { -fx-text-fill: #236657; }
+.heading { -fx-font-size: 29px; }
+.muted { -fx-font-size: 14px; -fx-text-fill: #536963; }
+.field-label { -fx-padding: 7 0 0 0; }
+.notice { -fx-font-size: 14px; -fx-text-fill: #804f23; }
+.button, .text-field {
+    -fx-background-color: white; -fx-text-fill: #153f39;
+    -fx-background-radius: 7; -fx-border-radius: 7;
+    -fx-border-color: #b7c8c0; -fx-padding: 10 14;
+}
+.text-field { -fx-prompt-text-fill: #697b75; }
+.button { -fx-cursor: hand; }
+.button:hover { -fx-background-color: #e8f2ed; }
+.button.primary { -fx-background-color: #19584c; -fx-border-color: #19584c; -fx-text-fill: white; }
+.button.primary:hover { -fx-background-color: #216f5e; }
+.button.link-button { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 5 0; }
+.link-button:hover { -fx-underline: true; }
+.button:focused, .text-field:focused, .button.primary:focused { -fx-border-color: #ce9249; }
+.top-bar { -fx-padding: 14 32; }
+.top-bar .button { -fx-padding: 6 14; }
+.catalog-body { -fx-padding: 22 32; }
+.list-view { -fx-background-color: white; -fx-border-color: #d6dfd8; -fx-padding: 1; }
+.list-cell { -fx-background-color: white; -fx-padding: 11 15; }
+.list-cell:filled { -fx-border-color: #e4e9e4; -fx-border-width: 0 0 1 0; }
+.list-cell:filled:hover, .list-cell:filled:selected { -fx-background-color: #edf5f0; }
+.book-title { -fx-font-size: 17px; -fx-text-fill: #193932; }
+.stock { -fx-text-fill: #14594a; -fx-background-color: #e2f2e7; -fx-background-radius: 20; -fx-padding: 5 12; }
+.stock.unavailable { -fx-text-fill: #75411f; -fx-background-color: #f6e8d6; }

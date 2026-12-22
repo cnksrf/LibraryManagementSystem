@@ -7,7 +7,7 @@ import com.library.service.UserService;
 import com.library.model.Reader;
 import com.library.model.BorrowRecord;
 import javafx.scene.control.ScrollPane;
-import com.library.controller.LoginView;
+import com.library.controller.LibraryPortal;
 import com.library.command.AddBookCommand;
 import com.library.command.RemoveBookCommand;
 import com.library.command.SearchBookCommand;
@@ -49,6 +49,7 @@ public class Main extends Application {
 
     // Stores the currently logged-in user.
     private User currentUser;
+    private LibraryPortal portal;
 
 
     @Override
@@ -56,53 +57,19 @@ public class Main extends Application {
 
         logger.info("Library Management System started.");
 
-        userService.addAdministrator(900, "Admin", "admin@example.com");
-        userService.addOperator(901, "Operator", "operator@example.com");
-        userService.addReader(902, "Reader", "reader@example.com");
-
-        showLoginScreen(stage);
-    }
-
-    private void showLoginScreen(Stage stage) {
-
-        LoginView loginView = new LoginView();
-
-        Scene loginScene = new Scene(
-                loginView.createView(), 500, 400);
-
-        stage.setTitle("Library Management System");
-
-        loginScene.getStylesheets().add(
-                getClass().getResource("/style.css").toExternalForm()
-        );
-
-
-        stage.setScene(loginScene);
-        stage.show();
-
-        // Temporary login for testing.
-        loginView.getLoginButton().setOnAction(e -> {
-
-            String email = loginView.getEmailField().getText();
-            String password = loginView.getPasswordField().getText();
-
-            User user = userService.findUserByEmail(email);
-
-            if (user != null && password.equals("1234")) {
-
-                currentUser = user;
-
-                showMessage("Welcome " + user.getName()
-                        + " - " + user.getRole());
-
-                showMainScreen(stage);
-
-            } else {
-                showMessage("Invalid email or password!");
-            }
+        portal = new LibraryPortal(stage, bookService, user -> {
+            currentUser = user;
+            showMainScreen(stage);
         });
+        portal.showConnection();
     }
 
+    @Override
+    public void stop() {
+        if (portal != null) {
+            portal.close();
+        }
+    }
 
 
     public void showMainScreen(Stage stage) {
@@ -119,7 +86,7 @@ public class Main extends Application {
 // Returns to the login screen.
         logoutButton.setOnAction(e -> {
             currentUser = null;
-            showLoginScreen(stage);
+            portal.showLogin();
         });
 
         HBox accountBar = new HBox(20,
