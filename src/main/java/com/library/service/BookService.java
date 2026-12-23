@@ -5,7 +5,7 @@ import com.library.model.Book;
 import com.library.model.BookCatalog;
 import com.library.model.BorrowRecord;
 import com.library.model.CatalogBook;
-import com.library.repository.BookRepository;
+import com.library.repository.CatalogDao;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,22 +20,22 @@ public class BookService {
     private static final Logger logger =
             LogManager.getLogger(BookService.class);
 
-    // Temporarily stores books in memory until the database is connected.
+    // Legacy staff actions still use an in-memory list, separate from the Oracle catalog.
     private ArrayList<Book> books = new ArrayList<>();
 
 
     // Stores book borrowing records.
     private ArrayList<BorrowRecord> borrowRecords = new ArrayList<>();
 
-    // The caller supplies a repository for the current database connection.
+    // The caller supplies the catalog DAO for this operation.
     // No database connection or catalog data is stored in this service.
-    public BookCatalog loadCatalog(BookRepository repository) throws SQLException {
-        return new BookCatalog(repository.findAll());
+    public BookCatalog loadCatalog(CatalogDao catalogDao) throws SQLException {
+        return new BookCatalog(catalogDao.findAll());
     }
 
-    public Optional<CatalogBook> findCatalogBook(BookRepository repository, int bookId)
+    public Optional<CatalogBook> findCatalogBook(CatalogDao catalogDao, int bookId)
             throws SQLException {
-        return repository.findById(bookId);
+        return catalogDao.findById(bookId);
     }
 
     // Filter the loaded catalog without querying Oracle on every keystroke.

@@ -17,7 +17,7 @@ public class BorrowRecord {
         this.userId = userId;
         this.returned = false;
         this.borrowDate = LocalDate.now();
-        this.dueDate = borrowDate.plusDays(14);
+        this.dueDate = borrowDate.plusDays(30);
         this.returnDate = null;
     }
 

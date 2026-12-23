@@ -1,25 +1,17 @@
 package com.library.command;
 
 import com.library.model.Book;
+import com.library.model.Desk.Edition;
+import com.library.model.User;
 import com.library.service.BookService;
+import com.library.service.DeskService;
 
-public class AddBookCommand implements Command {
-
-    private final BookService bookService;
-    private final Book book;
-    private boolean successful;
-
+public class AddBookCommand extends ChangeCommand {
     public AddBookCommand(BookService bookService, Book book) {
-        this.bookService = bookService;
-        this.book = book;
+        super(() -> bookService.addBook(book));
     }
 
-    @Override
-    public void execute() {
-        successful = bookService.addBook(book);
-    }
-
-    public boolean isSuccessful() {
-        return successful;
+    public AddBookCommand(DeskService service, User actor, Edition edition) {
+        super(() -> service.add(actor, edition));
     }
 }

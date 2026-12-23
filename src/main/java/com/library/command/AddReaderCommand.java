@@ -1,29 +1,16 @@
 package com.library.command;
 
+import com.library.service.DeskService;
 import com.library.service.UserService;
 
-public class AddReaderCommand implements Command {
-
-    private final UserService userService;
-    private final int id;
-    private final String name;
-    private final String email;
-    private boolean successful;
-
-    public AddReaderCommand(UserService userService,
-                            int id, String name, String email) {
-        this.userService = userService;
-        this.id = id;
-        this.name = name;
-        this.email = email;
+public class AddReaderCommand extends ChangeCommand {
+    public AddReaderCommand(UserService userService, int id, String name, String email) {
+        super(() -> userService.addReader(id, name, email));
     }
 
-    @Override
-    public void execute() {
-        successful = userService.addReader(id, name, email);
-    }
-
-    public boolean isSuccessful() {
-        return successful;
+    // An Oracle submission creates a pending application. Approval is a separate command.
+    public AddReaderCommand(DeskService service, String first, String last, String email,
+                            String password, String repeat) {
+        super(() -> service.register(first, last, email, password, repeat));
     }
 }

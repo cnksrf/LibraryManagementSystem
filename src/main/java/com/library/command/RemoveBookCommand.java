@@ -1,24 +1,19 @@
 package com.library.command;
 
+import com.library.model.Desk.Action;
+import com.library.model.Desk.Page;
+import com.library.model.Desk.Row;
+import com.library.model.User;
+import com.library.service.DeskService;
 import com.library.service.BookService;
 
-public class RemoveBookCommand implements Command {
-
-    private final BookService bookService;
-    private final int id;
-    private boolean successful;
-
+public class RemoveBookCommand extends ChangeCommand {
     public RemoveBookCommand(BookService bookService, int id) {
-        this.bookService = bookService;
-        this.id = id;
+        super(() -> bookService.removeBook(id));
     }
 
-    @Override
-    public void execute() {
-        successful = bookService.removeBook(id);
-    }
-
-    public boolean isSuccessful() {
-        return successful;
+    // Write off one physical copy and preserve the book and its loan history.
+    public RemoveBookCommand(DeskService service, User actor, Row row) {
+        super(() -> service.change(actor, Page.COPIES, Action.WRITE_OFF, row));
     }
 }

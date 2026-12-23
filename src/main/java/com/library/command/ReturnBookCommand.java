@@ -1,24 +1,18 @@
 package com.library.command;
 
+import com.library.model.Desk.Action;
+import com.library.model.Desk.Page;
+import com.library.model.Desk.Row;
+import com.library.model.User;
+import com.library.service.DeskService;
 import com.library.service.BookService;
 
-public class ReturnBookCommand implements Command {
-
-    private final BookService bookService;
-    private final int bookId;
-    private boolean successful;
-
+public class ReturnBookCommand extends ChangeCommand {
     public ReturnBookCommand(BookService bookService, int bookId) {
-        this.bookService = bookService;
-        this.bookId = bookId;
+        super(() -> bookService.returnBookForUser(bookId));
     }
 
-    @Override
-    public void execute() {
-        successful = bookService.returnBookForUser(bookId);
-    }
-
-    public boolean isSuccessful() {
-        return successful;
+    public ReturnBookCommand(DeskService service, User actor, Row row) {
+        super(() -> service.change(actor, Page.LOANS, Action.RETURN_COPY, row));
     }
 }
