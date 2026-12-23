@@ -1,27 +1,17 @@
 package com.library.command;
 
+import com.library.model.Desk.Action;
+import com.library.model.User;
 import com.library.service.BookService;
+import com.library.service.DeskService;
 
-public class BorrowBookCommand implements Command {
-
-    private final BookService bookService;
-    private final int bookId;
-    private final int userId;
-    private boolean successful;
-
-    public BorrowBookCommand(BookService bookService,
-                             int bookId, int userId) {
-        this.bookService = bookService;
-        this.bookId = bookId;
-        this.userId = userId;
+public class BorrowBookCommand extends ChangeCommand {
+    public BorrowBookCommand(BookService bookService, int bookId, int userId) {
+        super(() -> bookService.borrowBookForUser(bookId, userId));
     }
 
-    @Override
-    public void execute() {
-        successful = bookService.borrowBookForUser(bookId, userId);
-    }
-
-    public boolean isSuccessful() {
-        return successful;
+    // The reader reserves an eligible copy. Only a separate staff action can issue it.
+    public BorrowBookCommand(DeskService service, User reader, Action mode, int bookId) {
+        super(() -> service.request(reader, mode, bookId));
     }
 }

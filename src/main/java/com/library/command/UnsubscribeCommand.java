@@ -1,24 +1,18 @@
 package com.library.command;
 
+import com.library.model.Desk.Action;
+import com.library.model.Desk.Page;
+import com.library.model.Desk.Row;
+import com.library.model.User;
+import com.library.service.DeskService;
 import com.library.service.UserService;
 
-public class UnsubscribeCommand implements Command {
-
-    private final UserService userService;
-    private final int id;
-    private boolean successful;
-
+public class UnsubscribeCommand extends ChangeCommand {
     public UnsubscribeCommand(UserService userService, int id) {
-        this.userService = userService;
-        this.id = id;
+        super(() -> userService.updateSubscription(id, false));
     }
 
-    @Override
-    public void execute() {
-        successful = userService.updateSubscription(id, false);
-    }
-
-    public boolean isSuccessful() {
-        return successful;
+    public UnsubscribeCommand(DeskService service, User actor, Row row) {
+        super(() -> service.change(actor, Page.READERS, Action.PAUSE, row));
     }
 }

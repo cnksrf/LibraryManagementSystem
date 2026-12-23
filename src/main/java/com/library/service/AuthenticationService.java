@@ -4,8 +4,8 @@ import com.library.model.Administrator;
 import com.library.model.Operator;
 import com.library.model.Reader;
 import com.library.model.User;
-import com.library.repository.UserRepository;
-import com.library.repository.UserRepository.LoginRow;
+import com.library.repository.LoginDao;
+import com.library.repository.LoginDao.LoginRow;
 import com.library.util.PasswordUtil;
 
 import java.sql.SQLException;
@@ -16,10 +16,10 @@ import java.util.UUID;
 public final class AuthenticationService {
     // Run password verification even for a missing or inactive account.
     private static final String DUMMY_HASH = PasswordUtil.hashPassword(UUID.randomUUID().toString());
-    private final UserRepository repository;
+    private final LoginDao loginDao;
 
-    public AuthenticationService(UserRepository repository) {
-        this.repository = repository;
+    public AuthenticationService(LoginDao loginDao) {
+        this.loginDao = loginDao;
     }
 
     // All rejected credentials have the same result. Database errors propagate.
@@ -29,7 +29,7 @@ public final class AuthenticationService {
             return Optional.empty();
         }
 
-        Optional<LoginRow> result = repository.findForLogin(email.strip());
+        Optional<LoginRow> result = loginDao.findForLogin(email.strip());
         String hash = result.map(LoginRow::passwordHash).orElse(DUMMY_HASH);
         boolean verified = PasswordUtil.verifyPassword(password, hash);
         if (!verified || result.isEmpty()) {

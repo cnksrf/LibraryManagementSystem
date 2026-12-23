@@ -1,24 +1,18 @@
 package com.library.command;
 
+import com.library.model.Desk.Action;
+import com.library.model.Desk.Page;
+import com.library.model.Desk.Row;
+import com.library.model.User;
+import com.library.service.DeskService;
 import com.library.service.UserService;
 
-public class SubscribeCommand implements Command {
-
-    private final UserService userService;
-    private final int id;
-    private boolean successful;
-
+public class SubscribeCommand extends ChangeCommand {
     public SubscribeCommand(UserService userService, int id) {
-        this.userService = userService;
-        this.id = id;
+        super(() -> userService.updateSubscription(id, true));
     }
 
-    @Override
-    public void execute() {
-        successful = userService.updateSubscription(id, true);
-    }
-
-    public boolean isSuccessful() {
-        return successful;
+    public SubscribeCommand(DeskService service, User actor, Row row) {
+        super(() -> service.change(actor, Page.READERS, Action.SUBSCRIBE, row));
     }
 }

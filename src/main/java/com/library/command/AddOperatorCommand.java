@@ -1,29 +1,36 @@
 package com.library.command;
 
+import com.library.model.Operator;
+import com.library.model.User;
+import com.library.service.OperatorService;
 import com.library.service.UserService;
 
 public class AddOperatorCommand implements Command {
-
-    private final UserService userService;
-    private final int id;
-    private final String name;
-    private final String email;
+    private final CommandProcessor.Operation operation;
+    private Operator created;
     private boolean successful;
 
-    public AddOperatorCommand(UserService userService,
-                              int id, String name, String email) {
-        this.userService = userService;
-        this.id = id;
-        this.name = name;
-        this.email = email;
+    public AddOperatorCommand(UserService userService, int id, String name, String email) {
+        operation = () -> {
+            successful = userService.addOperator(id, name, email);
+            if (successful) created = (Operator) userService.findUser(id);
+        };
     }
 
-    @Override
-    public void execute() {
-        successful = userService.addOperator(id, name, email);
+    public AddOperatorCommand(OperatorService service, User admin, String first, String last,
+                              String email, String password, String repeat) {
+        operation = () -> {
+            created = service.create(admin, first, last, email, password, repeat);
+            successful = true;
+        };
     }
 
-    public boolean isSuccessful() {
-        return successful;
+    @Override public void execute() {
+        successful = false;
+        created = null;
+        operation.execute();
     }
+
+    public boolean isSuccessful() { return successful; }
+    public Operator getOperator() { return created; }
 }

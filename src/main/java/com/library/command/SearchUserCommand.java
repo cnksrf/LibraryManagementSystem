@@ -1,25 +1,29 @@
 package com.library.command;
 
+import com.library.model.Desk.Page;
+import com.library.model.Desk.Row;
 import com.library.model.User;
+import com.library.service.DeskReport;
 import com.library.service.UserService;
+import java.util.List;
 
 public class SearchUserCommand implements Command {
-
-    private final UserService userService;
-    private final int id;
+    private final Runnable search;
     private User user;
+    private List<Row> matches;
 
     public SearchUserCommand(UserService userService, int id) {
-        this.userService = userService;
-        this.id = id;
+        search = () -> user = userService.findUser(id);
     }
 
-    @Override
-    public void execute() {
-        user = userService.findUser(id);
+    public SearchUserCommand(Page page, List<Row> readers, String status, String query) {
+        if (page != Page.READERS && page != Page.RATINGS && page != Page.FORMS) {
+            throw new IllegalArgumentException("Select a reader report.");
+        }
+        search = () -> matches = DeskReport.filter(page, readers, null, status, query);
     }
 
-    public User getUser() {
-        return user;
-    }
+    @Override public void execute() { search.run(); }
+    public User getUser() { return user; }
+    public List<Row> getMatches() { return matches; }
 }
