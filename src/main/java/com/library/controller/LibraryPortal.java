@@ -74,7 +74,7 @@ public final class LibraryPortal implements AutoCloseable {
         Button connect = new Button("Connect to Oracle");
         Label message = label("", "notice");
         VBox form = form("Local setup", "Connect to the library",
-                "Open a connection to Oracle XE on this computer.",
+                "Use local Oracle XE. For a new library, run Library.cmd setup first.",
                 label("LIBRARY_APP password", "field-label"), secret, connect, message);
 
         connect.setOnAction(event -> {
@@ -108,7 +108,7 @@ public final class LibraryPortal implements AutoCloseable {
         Label message = label("", "notice");
         VBox form = form("Library account", "Welcome back",
                 "Sign in with your library email and password.",
-                label("Email", "field-label"), email,
+                DeskView.row(label("Email", "field-label"), DeskView.space(), login.demoAccounts()), email,
                 label("Password", "field-label"), password, signIn, message);
         Button reconnect = new Button("Reconnect to Oracle");
         reconnect.getStyleClass().add("link-button");

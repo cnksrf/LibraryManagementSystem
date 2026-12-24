@@ -1,5 +1,5 @@
 @echo off
-setlocal
+setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0.." || exit /b 1
 if not "%~2"=="" goto usage
 if /I "%~1"=="check" goto check
@@ -27,6 +27,7 @@ set "MODE=demo"
 set "ENTRY=check.sql"
 
 :prepare
+if defined JAVA_HOME set "PATH=%JAVA_HOME%\bin;%PATH%"
 for %%F in (mvnw.cmd pom.xml sql\check.sql sql\fresh.sql sql\install.sql sql\installed.sql sql\connect_xe.sql sql\stop_xe.sql sql\verify.sql sql\catalog_read.sql sql\login_access.sql sql\operator_access.sql sql\desk.sql sql\desk_package.sql src\test\java\com\library\database\OracleRoleCheck.java src\test\java\com\library\database\SetupDemoAccounts.java) do (
     if not exist "%%F" (
         echo Missing %%F
@@ -44,10 +45,18 @@ echo Oracle XE - %MODE%
 sqlplus.exe /nolog @sql/%ENTRY%
 if errorlevel 1 goto failed
 if "%MODE%"=="check" goto roles
+if "%MODE%"=="fresh" goto seed
+
 java -cp "%LIB_CP%" com.library.database.SetupDemoAccounts
 if errorlevel 1 goto failed
 :roles
 java -cp "%LIB_CP%" com.library.database.OracleRoleCheck
+if errorlevel 1 goto failed
+exit /b 0
+
+:seed
+echo Creating three local demo accounts. The new reader starts subscribed.
+java -cp "%LIB_CP%" com.library.database.SetupDemoAccounts --fresh
 if errorlevel 1 goto failed
 exit /b 0
 
