@@ -1,6 +1,7 @@
 package com.library.database;
 
 import com.library.model.Administrator;
+import com.library.model.DemoAccount;
 import com.library.model.Operator;
 import com.library.model.Reader;
 import com.library.model.User;
@@ -16,22 +17,14 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.library.model.DemoAccount.*;
+
 // Local demo data only. This class is not packaged with the JavaFX client.
 public final class SetupDemoAccounts {
-    private record Account(String email, String name, String role, Class<? extends User> type) {}
-
-    private static final Account ADMIN = new Account(
-            "admin@example.com", "Admin", "Administrator", Administrator.class);
-    private static final Account OPERATOR = new Account(
-            "operator@example.com", "Operator", "Operator", Operator.class);
-    private static final Account READER = new Account(
-            "reader@example.com", "Reader", "Reader", Reader.class);
-    private static final List<Account> ACCOUNTS = List.of(ADMIN, OPERATOR, READER);
-
     private static final String FIND = """
             SELECT role, account_status
             FROM LIBRARY_OWNER.USERS
@@ -47,55 +40,70 @@ public final class SetupDemoAccounts {
             )
             """;
 
+    private static final String MEMBERSHIP = """
+            INSERT INTO LIBRARY_OWNER.LIB_MEMBERS
+                (reader_id, approved_at, changed_by, subscribed)
+            VALUES (?, LOCALTIMESTAMP, ?, 1)
+            """;
+
     private SetupDemoAccounts() {}
 
     public static void main(String[] args) throws SQLException, ClassNotFoundException {
+        boolean fresh = args.length == 1 && "--fresh".equals(args[0]);
+        if (args.length != 0 && !fresh) throw new IllegalArgumentException("Use no arguments or --fresh.");
         Class.forName("oracle.jdbc.OracleDriver");
         Console console = System.console();
         if (console == null) {
             throw new IllegalStateException("Start SetupDemoAccounts in an interactive terminal.");
         }
-        try (Connection connection = openLocalDatabase(console)) {
-            List<Account> missing = new ArrayList<>();
-            for (Account account : ACCOUNTS) {
-                if (exists(connection, account)) {
-                    console.printf("UNCHANGED  %s%n", account.email());
-                } else {
-                    missing.add(account);
-                }
+        Map<DemoAccount, char[]> secrets = new EnumMap<>(DemoAccount.class);
+        try {
+            try (Connection connection = openLocalDatabase(console)) {
+                prepare(connection, console, fresh, secrets);
             }
-            if (missing.isEmpty()) {
-                console.printf("DEMO ACCOUNTS READY - NO CHANGES%n");
-                return;
+            if (fresh) {
+                // The owner connection is closed. Check logins over the real application connections.
+                OracleRoleCheck.checkFresh(console, secrets);
             }
-
-            // Finish all prompts before opening the write transaction.
-            Map<Account, char[]> secrets = new LinkedHashMap<>();
-            try {
-                for (Account account : ACCOUNTS) {
-                    if (missing.contains(account)) {
-                        secrets.put(account, newPassword(console, account, secrets));
-                    } else if (account == ADMIN && missing.contains(OPERATOR)) {
-                        secrets.put(ADMIN, read(console, "Current admin@example.com password: "));
-                    }
-                }
-                install(connection, missing, secrets);
-            } catch (java.util.concurrent.CancellationException cancelled) {
-                console.printf("CANCELLED - NO CHANGES%n");
-                return;
-            } finally {
-                for (char[] secret : secrets.values()) {
-                    Arrays.fill(secret, '\0');
-                }
-            }
-            for (Account account : missing) {
-                console.printf("CREATED    %s (%s)%n", account.email(), account.role());
-            }
-            console.printf("DEMO ACCOUNTS READY%n");
+        } catch (java.util.concurrent.CancellationException cancelled) {
+            throw new IllegalStateException("CANCELLED - NO CHANGES to demo accounts.", cancelled);
+        } finally {
+            for (char[] secret : secrets.values()) Arrays.fill(secret, '\0');
         }
     }
 
-    private static boolean exists(Connection connection, Account account) throws SQLException {
+    private static void prepare(Connection connection, Console console, boolean fresh,
+                                Map<DemoAccount, char[]> secrets) throws SQLException {
+        List<DemoAccount> missing = new ArrayList<>();
+        for (DemoAccount account : DemoAccount.values()) {
+            if (exists(connection, account)) {
+                if (fresh) throw new SQLException("Existing demo account. Use check. No changes made.");
+                console.printf("UNCHANGED  %s%n", account.email());
+            } else {
+                missing.add(account);
+            }
+        }
+        if (missing.isEmpty()) {
+            console.printf("DEMO ACCOUNTS READY - NO CHANGES%n");
+            return;
+        }
+
+        // Finish all prompts before opening the write transaction.
+        for (DemoAccount account : DemoAccount.values()) {
+            if (missing.contains(account)) {
+                secrets.put(account, newPassword(console, account, secrets));
+            } else if (account == ADMIN && missing.contains(OPERATOR)) {
+                secrets.put(ADMIN, read(console, "Current admin@example.com password: "));
+            }
+        }
+        install(connection, missing, secrets, fresh);
+        for (DemoAccount account : missing) {
+            console.printf("CREATED    %s (%s)%n", account.email(), account.role());
+        }
+        console.printf("DEMO ACCOUNTS READY%n");
+    }
+
+    private static boolean exists(Connection connection, DemoAccount account) throws SQLException {
         try (PreparedStatement query = connection.prepareStatement(FIND)) {
             query.setString(1, account.email());
             try (ResultSet rows = query.executeQuery()) {
@@ -111,12 +119,13 @@ public final class SetupDemoAccounts {
         }
     }
 
-    private static void install(Connection connection, List<Account> missing,
-                                Map<Account, char[]> secrets) throws SQLException {
+    private static void install(Connection connection, List<DemoAccount> missing,
+                                Map<DemoAccount, char[]> secrets, boolean fresh) throws SQLException {
+        Map<DemoAccount, User> created = new EnumMap<>(DemoAccount.class);
         AuthenticationService auth = new AuthenticationService(new UserRepository(connection));
         connection.setAutoCommit(false);
         try {
-            for (Account account : missing) {
+            for (DemoAccount account : missing) {
                 if (account == OPERATOR) {
                     User admin = verify(auth, ADMIN, secrets.get(ADMIN));
                     if (!(admin instanceof Administrator)) {
@@ -125,7 +134,7 @@ public final class SetupDemoAccounts {
                 }
                 String hash = PasswordUtil.hashPassword(new String(secrets.get(account)));
                 try (PreparedStatement insert = connection.prepareStatement(INSERT)) {
-                    insert.setString(1, account.name());
+                    insert.setString(1, account.displayName());
                     insert.setString(2, account.email());
                     insert.setString(3, hash);
                     insert.setString(4, account.role());
@@ -134,7 +143,11 @@ public final class SetupDemoAccounts {
                         throw new SQLException("Account changed during setup. Run the check again.");
                     }
                 }
-                verify(auth, account, secrets.get(account));
+                created.put(account, verify(auth, account, secrets.get(account)));
+            }
+            if (fresh) {
+                // Both IDs belong to new, verified users in this transaction. Never resume a paused account.
+                insertMembership(connection, (Reader) created.get(READER), (Operator) created.get(OPERATOR));
             }
             connection.commit();
         } catch (SQLException | RuntimeException error) {
@@ -143,7 +156,15 @@ public final class SetupDemoAccounts {
         }
     }
 
-    private static User verify(AuthenticationService auth, Account account, char[] password)
+    static void insertMembership(Connection db, Reader reader, Operator operator) throws SQLException {
+        try (PreparedStatement membership = db.prepareStatement(MEMBERSHIP)) {
+            membership.setInt(1, reader.getId());
+            membership.setInt(2, operator.getId());
+            if (membership.executeUpdate() != 1) throw new SQLException("Demo subscription failed.");
+        }
+    }
+
+    private static User verify(AuthenticationService auth, DemoAccount account, char[] password)
             throws SQLException {
         return auth.login(account.email(), new String(password))
                 .filter(account.type()::isInstance)
@@ -169,7 +190,7 @@ public final class SetupDemoAccounts {
         return value;
     }
 
-    private static char[] newPassword(Console console, Account account, Map<Account, char[]> used) {
+    private static char[] newPassword(Console console, DemoAccount account, Map<DemoAccount, char[]> used) {
         while (true) {
             char[] value = read(console, "New password for " + account.email() + " (15-128): ");
             try {

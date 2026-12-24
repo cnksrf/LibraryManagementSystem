@@ -86,3 +86,12 @@
 .stock.neutral { -fx-text-fill: #46595b; -fx-background-color: #e8eded; }
 .reminder { -fx-text-fill: #854022; -fx-font-weight: bold; -fx-font-size: 14px; }
 .combo-box > .list-cell:filled:selected { -fx-border-width: 0; -fx-background-color: transparent; }
+.demo-accounts {
+    -fx-cursor: hand; -fx-padding: 2 8;
+    -fx-background-color: #e2f2e7; -fx-background-radius: 12;
+    -fx-border-color: transparent; -fx-border-radius: 12;
+}
+.demo-accounts > .label { -fx-text-fill: #14594a; -fx-font-size: 13px; -fx-font-weight: bold; }
+.demo-accounts:hover { -fx-background-color: #cfe6db; }
+.demo-accounts:focused { -fx-border-color: #ce9249; }
+.demo-accounts > .arrow-button > .arrow { -fx-background-color: #14594a; }
